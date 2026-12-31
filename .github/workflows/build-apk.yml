@@ -4,9 +4,9 @@ on:
   workflow_dispatch:
     inputs:
       zip_file:
-        description: 'Path to uploaded ZIP in repo'
-        required: true
-        default: 'Hinglish_Captions_APK_GitHub.zip'
+        description: 'Path to uploaded ZIP in repo (optional)'
+        required: false
+        default: ''
 
 jobs:
   build:
@@ -19,8 +19,20 @@ jobs:
       - name: Extract ZIP source
         shell: bash
         run: |
+          echo "Repository files:"
+          ls -la
+
           ZIP_PATH="${{ github.event.inputs.zip_file }}"
-          test -f "$ZIP_PATH" || { echo "ZIP not found: $ZIP_PATH"; exit 1; }
+          if [ -z "$ZIP_PATH" ]; then
+            ZIP_PATH=$(find . -maxdepth 3 -type f -iname '*.zip' | head -n 1)
+          fi
+
+          if [ -z "$ZIP_PATH" ] || [ ! -f "$ZIP_PATH" ]; then
+            echo "ERROR: Koi ZIP file repo mein nahi mili. Pehle ZIP upload karo."
+            exit 1
+          fi
+
+          echo "Using ZIP: $ZIP_PATH"
           rm -rf extracted_src
           mkdir -p extracted_src
           unzip -q "$ZIP_PATH" -d extracted_src
